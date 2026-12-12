@@ -374,7 +374,7 @@ export function Toolbar() {
     api.appInfo().then(setInfo).catch(() => {})
   }, [])
   const doQuit = async () => {
-    if (!confirm('退出 XIUMI AI Studio？当前内容会先保存。')) return
+    if (!confirm('退出 Xiora AI Studio？当前内容会先保存。')) return
     setQuit('quitting')
     let saved = true
     try {
@@ -406,7 +406,7 @@ export function Toolbar() {
   }, [])
   return (
     <header className="toolbar" ref={toolbar} data-more-open={moreOpen}>
-      <div className="brand">XIUMI <b>AI</b> Studio</div>
+      <div className="brand"><span className="brand-mark" aria-hidden="true">X</span><span>Xiora <b>AI</b> Studio</span></div>
       <input className="title-input" value={doc.title} onChange={(e) => setDocFields({ title: e.target.value }, 'title')} aria-label="文章标题" />
       <span className={`save ${saveStatus}`} title={saveError} data-testid="save-status">
         {{ saved: '已保存', dirty: '未保存', saving: '保存中…', error: '保存失败' }[saveStatus]}
@@ -424,14 +424,14 @@ export function Toolbar() {
       <button className="accent" onClick={() => (setWizardTemplates(undefined), setModal('import'))} data-testid="open-import" title="把文章交给我：粘贴文案、文章链接或复制的推文，拖入 Word 和照片，自动判断怎么处理">✨ AI 一键排版</button>
       <button className="primary" onClick={() => setModal('export')} data-testid="open-export">导出 / 发布</button>
       <button className="toolbar-secondary" id="toolbar-data" onClick={() => (setMoreOpen(false), setModal('data'))} data-testid="open-data" title="数据保存位置、备份与恢复、从旧版本迁移">💾 数据</button>
-      {info?.canQuit && <button onClick={doQuit} data-testid="quit-app" title="关闭 XIUMI AI Studio">⏻ 退出</button>}
+      {info?.canQuit && <button onClick={doQuit} data-testid="quit-app" title="关闭 Xiora AI Studio">⏻ 退出</button>}
       {modal === 'data' && <DataModal info={info} onClose={closeSecondaryModal} />}
       {quit && (
         <div className="quit-screen" data-testid="quit-screen">
           <div>
-            <h2>{quit === 'quitting' ? '正在保存并退出…' : 'XIUMI AI Studio 已退出'}</h2>
-            {quit === 'done' && <p>内容已保存。现在可以关闭这个浏览器标签页。下次使用时再双击「XIUMI AI Studio.exe」。</p>}
-            {quit === 'unsaved' && <p>退出前最近的修改没有保存成功，已按你的选择退出。下次使用时再双击「XIUMI AI Studio.exe」。</p>}
+            <h2>{quit === 'quitting' ? '正在保存并退出…' : 'Xiora AI Studio 已退出'}</h2>
+            {quit === 'done' && <p>内容已保存。现在可以关闭这个浏览器标签页。下次使用时再双击「Xiora AI Studio.exe」。</p>}
+            {quit === 'unsaved' && <p>退出前最近的修改没有保存成功，已按你的选择退出。下次使用时再双击「Xiora AI Studio.exe」。</p>}
           </div>
         </div>
       )}

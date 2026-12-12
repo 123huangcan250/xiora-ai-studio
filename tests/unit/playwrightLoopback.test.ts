@@ -28,7 +28,7 @@ it('preserves the separate packaged mode and its launch environment', async () =
   expect(settings.use?.baseURL).toBe('http://127.0.0.1:5284')
   expect(servers).toHaveLength(1)
   expect(servers[0].url).toBe('http://127.0.0.1:5284/api/app/info')
-  expect(servers[0].command).toContain('XIUMI AI Studio.exe')
+  expect(servers[0].command).toContain('Xiora AI Studio.exe')
   expect(servers[0].env).toEqual({ XIUMI_DATA_DIR: 'data-e2e-pkg', XIUMI_PORT: '5284', XIUMI_NO_BROWSER: '1', XIUMI_NO_PAUSE: '1' })
   expect(servers[0].reuseExistingServer).toBe(false)
 })

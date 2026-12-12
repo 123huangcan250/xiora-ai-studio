@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs'
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test'
 
 // E2E 使用独立端口与数据目录，不影响日常使用的 data/
-// E2E_TARGET=packaged（pnpm e2e:package）时改为测试打包好的 XIUMI AI Studio.exe
+// E2E_TARGET=packaged（pnpm e2e:package）时改为测试打包好的 Xiora AI Studio.exe
 const packaged = process.env.E2E_TARGET === 'packaged'
 const built = process.env.E2E_TARGET === 'built'
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version
-const exe = `release/XIUMI-AI-Studio-${version}-win-x64/XIUMI AI Studio.exe`
+const exe = `release/Xiora-AI-Studio-${version}-win-x64/Xiora AI Studio.exe`
 
 const devServers: PlaywrightTestConfig['webServer'] = [
   {

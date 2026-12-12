@@ -9,6 +9,7 @@ import './styles.css'
 import './theme/fonts/fonts.css'
 import './ui-theme.css'
 import './ui-personalize.css'
+import './ui-polish.css'
 import './workspace-responsive.css'
 import './help.css'
 

@@ -1,6 +1,6 @@
-// XIUMI AI Studio 安装程序（打包成 XIUMI-AI-Studio-<版本>-Setup.exe，见 scripts/package-win-installer.ts）。
+// Xiora AI Studio 安装程序（打包成 Xiora-AI-Studio-<版本>-Setup.exe，见 scripts/package-win-installer.ts）。
 // 程序文件全部内嵌在安装程序里（SEA 资源 payload.zip），安装时不联网、不需要管理员权限：
-//   - 安装到 %LOCALAPPDATA%\Programs\XIUMI AI Studio（只装给当前用户）
+//   - 安装到 %LOCALAPPDATA%\Programs\Xiora AI Studio（只装给当前用户）
 //   - 开始菜单和桌面快捷方式
 //   - 在“设置 → 应用”里登记，可以从那里卸载（卸载不删除用户数据）
 // 界面用系统自带的对话框（PowerShell + Windows Forms），没有控制台窗口。
@@ -15,10 +15,14 @@ import { unzipSync } from 'fflate'
 
 declare const __XIUMI_VERSION__: string
 const VERSION = __XIUMI_VERSION__
-const APP = 'XIUMI AI Studio'
+const APP = 'Xiora AI Studio'
 const EXE_NAME = `${APP}.exe`
 const REG_KEY = `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${APP}`
-const LOG = join(tmpdir(), 'XIUMI-AI-Studio-setup.log')
+const LOG = join(tmpdir(), 'Xiora-AI-Studio-setup.log')
+// 改名前的产品名：升级时清理它留下的快捷方式、卸载登记和程序文件夹；它的数据文件夹新版会继续沿用
+const LEGACY_APP = 'XIUMI AI Studio'
+const LOCAL = process.env.LOCALAPPDATA || join(process.env.USERPROFILE ?? tmpdir(), 'AppData', 'Local')
+const DATA_LABEL = !existsSync(join(LOCAL, APP)) && existsSync(join(LOCAL, LEGACY_APP)) ? `%LOCALAPPDATA%\\${LEGACY_APP}` : `%LOCALAPPDATA%\\${APP}`
 
 const args = process.argv.slice(2)
 const flag = (n: string) => args.includes(n)
@@ -118,7 +122,7 @@ function dirSizeKb(dir: string): number {
 function extract(zip: Uint8Array, dir: string) {
   const files = unzipSync(zip)
   const names = Object.keys(files)
-  // 压缩包里最外层是 XIUMI-AI-Studio-<版本>-win-x64/ 文件夹，安装时去掉这一层
+  // 压缩包里最外层是 Xiora-AI-Studio-<版本>-win-x64/ 文件夹，安装时去掉这一层
   const top = names[0]?.split('/')[0] ?? ''
   const strip = names.every((n) => n.startsWith(`${top}/`)) ? top.length + 1 : 0
   const root = normalize(dir) + sep
@@ -135,12 +139,12 @@ function extract(zip: Uint8Array, dir: string) {
 
 /** 卸载脚本：删除快捷方式、登记信息和程序文件夹；用户数据（项目、素材、设置）保留 */
 function uninstallScript(dir: string): string {
-  return `${String.fromCharCode(0xfeff)}# ${APP} 卸载程序（安装时生成）。不会删除用户数据：%LOCALAPPDATA%\\${APP}
+  return `${String.fromCharCode(0xfeff)}# ${APP} 卸载程序（安装时生成）。不会删除用户数据：${DATA_LABEL}
 $ErrorActionPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 $dir = '${dir.replace(/'/g, "''")}'
 $title = '${APP} 卸载'
-$r = [System.Windows.Forms.MessageBox]::Show("确定要卸载 ${APP} 吗？\`n\`n你的项目、素材和设置保存在 %LOCALAPPDATA%\\${APP}，卸载后仍会保留。", $title, 'YesNo', 'Question')
+$r = [System.Windows.Forms.MessageBox]::Show("确定要卸载 ${APP} 吗？\`n\`n你的项目、素材和设置保存在 ${DATA_LABEL}，卸载后仍会保留。", $title, 'YesNo', 'Question')
 if ($r -ne 'Yes') { exit 0 }
 $exe = Join-Path $dir '${EXE_NAME}'
 Get-Process | Where-Object { $_.Path -eq $exe } | ForEach-Object {
@@ -154,7 +158,7 @@ Remove-Item 'Registry::HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentV
 Set-Location $env:TEMP
 # 依赖目录层级很深，可能超过 260 字符：用带 \\\\?\\ 前缀的 rd 删除，不受路径长度限制
 cmd.exe /d /c "rd /s /q \`"\\\\?\\$dir\`""
-[void][System.Windows.Forms.MessageBox]::Show('${APP} 已卸载。你的数据仍保存在 %LOCALAPPDATA%\\${APP}，不需要时可以手动删除这个文件夹。', $title, 'OK', 'Information')
+[void][System.Windows.Forms.MessageBox]::Show('${APP} 已卸载。你的数据仍保存在 ${DATA_LABEL}，不需要时可以手动删除这个文件夹。', $title, 'OK', 'Information')
 `
 }
 
@@ -189,12 +193,37 @@ function register(dir: string) {
   set('EstimatedSize', String(dirSizeKb(dir)), 'REG_DWORD')
 }
 
+/** 改名前装的旧版：删掉它的快捷方式和卸载登记；旧程序文件夹没在运行时一并删除。用户数据不动 */
+function removeLegacyInstall(dir: string) {
+  const old = join(dirname(dir), LEGACY_APP)
+  if (normalize(old).toLowerCase() === normalize(dir).toLowerCase()) return
+  try {
+    ps(
+      `foreach ($folder in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) {
+  if ($folder) { Remove-Item (Join-Path $folder ($env:XIUMI_APP + '.lnk')) -Force -ErrorAction SilentlyContinue }
+}
+Remove-Item ('Registry::HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\' + $env:XIUMI_APP) -Recurse -Force -ErrorAction SilentlyContinue`,
+      { XIUMI_APP: LEGACY_APP },
+    )
+    const oldExe = join(old, `${LEGACY_APP}.exe`)
+    if (existsSync(oldExe)) {
+      // 旧版正在运行时 exe 被占用：留着文件夹，只记日志
+      renameSync(oldExe, `${oldExe}.update-check`)
+      renameSync(`${oldExe}.update-check`, oldExe)
+      rmSync(old, { recursive: true, force: true })
+    }
+    log(`已清理改名前的旧版：${old}`)
+  } catch (e) {
+    log(`清理旧版失败（不影响新版）：${(e as Error).message}`)
+  }
+}
+
 async function main() {
   log(`安装程序 ${VERSION} 启动，参数：${args.join(' ')}`)
   const dir = normalize(opt('--dir') ?? defaultDir())
   const upgrading = existsSync(join(dir, EXE_NAME))
   const go = dialog(
-    `${upgrading ? '将更新' : '将安装'} ${APP} ${VERSION}。\n\n安装位置：\n${dir}\n\n会在开始菜单和桌面创建快捷方式。不需要联网，也不需要管理员权限。\n你的项目和设置保存在 %LOCALAPPDATA%\\${APP}，${upgrading ? '更新' : '安装'}不会影响它们。\n\n继续吗？`,
+    `${upgrading ? '将更新' : '将安装'} ${APP} ${VERSION}。\n\n安装位置：\n${dir}\n\n会在开始菜单和桌面创建快捷方式。不需要联网，也不需要管理员权限。\n你的项目和设置保存在 ${DATA_LABEL}，${upgrading ? '更新' : '安装'}不会影响它们。\n\n继续吗？`,
     'YesNo',
     'Question',
   )
@@ -224,6 +253,7 @@ async function main() {
     log(`已解压 ${count} 个文件到 ${dir}`)
     if (!flag('--no-shortcuts')) shortcuts(dir)
     if (!flag('--no-register')) register(dir)
+    if (!flag('--no-shortcuts') && !flag('--no-register')) removeLegacyInstall(dir)
     log('快捷方式与登记完成')
   } finally {
     busy?.kill()

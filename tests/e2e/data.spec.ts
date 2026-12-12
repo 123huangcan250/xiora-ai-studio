@@ -151,6 +151,6 @@ test('退出按钮：保存后通知程序退出，并显示已退出页面', as
   await page.goto('/')
   page.once('dialog', (d) => d.accept())
   await page.getByTestId('quit-app').click()
-  await expect(page.getByTestId('quit-screen')).toContainText('XIUMI AI Studio 已退出')
+  await expect(page.getByTestId('quit-screen')).toContainText('Xiora AI Studio 已退出')
   expect(quitCalled).toBe(true)
 })
